@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "A shared customer profile across all WhatsApp accounts.",
+      "type": "object",
+      "properties": {
+        "phone": { "type": "string", "description": "WhatsApp phone number (ID)" },
+        "name": { "type": "string", "description": "Customer name or alias" },
+        "remarks": { "type": "string", "description": "Shared remarks/notes about the customer" },
+        "tags": { "type": "array", "items": { "type": "string" }, "description": "Classification tags" },
+        "lastAccount": { "type": "string", "description": "Last account this customer interacted with" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["phone", "updatedAt"]
+    },
+    "Account": {
+      "title": "WhatsApp Account",
+      "description": "Metadata for a managed WhatsApp instance.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "status": { "type": "string", "enum": ["online", "offline", "connecting"] },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["id", "name", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/customers/{phone}": {
+      "schema": "Customer",
+      "description": "Global shared customer database."
+    },
+    "/accounts/{accountId}": {
+      "schema": "Account",
+      "description": "User-specific WhatsApp account configurations."
+    }
+  }
+}

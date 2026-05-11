@@ -1,0 +1,13 @@
+{
+  "name": "WhatsApp Global Manager",
+  "description": "Multi-account WhatsApp management tool for cross-border e-commerce with AI translation and shared customer notes.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "AI Translation",
+    "Multi-account Sync",
+    "Cloud CRM"
+  ]
+}

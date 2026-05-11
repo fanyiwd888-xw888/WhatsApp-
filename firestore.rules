@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\+]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    // Customer Validation
+    function isValidCustomer(data) {
+      return data.phone is string && data.phone.size() <= 32 &&
+             data.name is string && data.name.size() <= 128 &&
+             (data.remarks == null || (data.remarks is string && data.remarks.size() <= 5000)) &&
+             data.tags is list && data.tags.size() <= 20 &&
+             data.updatedAt == request.time &&
+             data.updatedBy == request.auth.uid;
+    }
+
+    match /customers/{phone} {
+      allow get: if isSignedIn() && isValidId(phone);
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn() && isValidId(phone) &&
+                      isValidCustomer(incoming()) &&
+                      incoming().phone == phone;
+                      
+      allow update: if isSignedIn() && isValidId(phone) &&
+                      isValidCustomer(incoming()) &&
+                      incoming().phone == phone &&
+                      // Action: Edit metadata
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'remarks', 'tags', 'lastAccount', 'updatedAt', 'updatedBy']);
+    }
+
+    // Account Validation
+    function isValidAccount(data) {
+      return data.id is string && data.id.size() <= 64 &&
+             data.name is string && data.name.size() <= 128 &&
+             data.ownerId == request.auth.uid;
+    }
+
+    match /accounts/{accountId} {
+      allow get: if isOwner(existing().ownerId) && isValidId(accountId);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidId(accountId) &&
+                      isValidAccount(incoming()) &&
+                      incoming().id == accountId;
+                      
+      allow update: if isOwner(existing().ownerId) &&
+                      isValidAccount(incoming()) &&
+                      incoming().id == accountId &&
+                      incoming().ownerId == existing().ownerId &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'status']);
+                      
+      allow delete: if isOwner(existing().ownerId);
+    }
+  }
+}
